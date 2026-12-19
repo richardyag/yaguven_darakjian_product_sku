@@ -29,7 +29,7 @@ class YaguvenProductSkuConfig(models.Model):
     enabled = fields.Boolean(
         default=True,
         help="When on, a new product without an Internal Reference gets one assigned "
-             "automatically, as long as its category has a Short Code set. Never "
+             "automatically, as long as its brand has a Short Code set. Never "
              "overwrites a reference entered by hand or by an import.",
     )
 

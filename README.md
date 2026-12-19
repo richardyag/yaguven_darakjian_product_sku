@@ -20,7 +20,7 @@ sequence          = 8 dígitos
 hyphens (separador) = activado ('.')
 ```
 
-Con eso, la fórmula de hoy es:
+Con eso, la fórmula que usaban hasta ahora es:
 
 ```
 {Short Code de la categoría}.{siguiente número de UNA secuencia global de 8 dígitos}
@@ -29,41 +29,70 @@ Con eso, la fórmula de hoy es:
 Ejemplo real: categoría "Diamond Rings" tiene Short Code `DRNG` → `DRNG.00085941`.
 
 La secuencia (`ir.sequence`, nombre "Product Sequence") es **una sola para todo el
-catálogo**, nunca se reinicia por categoría. Los códigos viejos de 3 partes que
+catálogo**, nunca se reinicia por categoría/marca. Los códigos viejos de 3 partes que
 todavía se ven en el catálogo (ej. `BE.WATC.0053094`) son de una época en que
 `sku_by_supplier` SÍ estaba activo (usaba las 2 primeras letras del proveedor); se
 apagó en algún momento y los productos ya creados quedaron como estaban — no se
 regeneran solos.
 
+## Cambio de arquitectura (decisión de Armen/Gabriel, 18/12/2026): marca en vez de categoría
+
+Antes de instalar este módulo en ningún lado, el cliente pidió cambiar el driver del
+SKU de categoría a **marca**: la marca va a ser el dato que domine la organización del
+catálogo de acá en adelante, no la categoría. La fórmula pasa a ser:
+
+```
+{Short Code de la marca}.{siguiente número de la misma secuencia global de 8 dígitos}
+```
+
+Ejemplo: marca "Shy Creation" con Short Code `SHY` → `SHY.00085941`.
+
+**Marca es un modelo propio (`product.brand`), no se reutiliza/renombra el proveedor**,
+porque las dos cosas no son siempre lo mismo: medido en vivo contra el catálogo real,
+53 de 85 valores del atributo "Brand" ya existente coinciden por nombre con un
+`res.partner`, pero el resto no (algunas marcas, como Casio o Hublot, no son un
+consignador directo de Darakjian, solo el nombre estampado en la pieza). Por eso
+`product.brand` tiene un campo `partner_id` **opcional** — se vincula al proveedor/
+consignador real cuando existe, sin forzarlo cuando no.
+
+**No hay fallback a categoría.** Un producto sin marca asignada simplemente no recibe
+SKU automático — decisión explícita del cliente, igual que antes una categoría sin
+Short Code quedaba sin generar nada. Hoy esto afecta a una fracción real del catálogo
+(la marca todavía no está cargada en gran parte de los productos existentes), pero
+aplica solo hacia adelante: no se tocan productos ya creados.
+
 ## Qué construye este módulo
 
-Replica exactamente esa fórmula (la parte que de verdad usan hoy — el segmento de
-proveedor y de atributos, que ya estaban apagados, no se reproducen; es fácil
-agregarlos después si hiciera falta) como código propio, sin depender de Globalteckz
-ni de ningún módulo de terceros:
-
-- Campo **Short Code** en Categoría de Producto (Inventario > Configuración >
-  Categorías de Producto) — se carga a mano, una vez por categoría.
+- Modelo nuevo **Marca** (`product.brand`): nombre + **Short Code** (ej. "Shy
+  Creation" → `SHY`) + vínculo opcional a Contacto (proveedor/consignador), accesible
+  en Inventario > Configuración > Marcas.
+- Campo **Marca** en la ficha de producto, al lado de Categoría.
 - Un interruptor único por compañía (Inventario > Configuración > Auto SKU) para
   prender/apagar la generación automática.
 - Al crear un producto nuevo: si el interruptor está activo, el producto no tiene ya
-  una referencia cargada, y su categoría tiene un Short Code asignado, se le asigna
+  una referencia cargada, y su marca tiene un Short Code asignado, se le asigna
   automáticamente `{ShortCode}.{siguiente número}`. Si falta cualquiera de esas tres
-  condiciones, no hace nada — se puede seguir cargando a mano sin problema.
+  condiciones (sin marca, marca sin Short Code, o ya tiene referencia), no hace nada —
+  se puede seguir cargando a mano sin problema.
 - **Nunca pisa** una referencia ya cargada a mano o por una importación.
 - La secuencia arranca en `11.000.000` — por encima del número más alto encontrado en
   TODO el catálogo migrado (10.042.892, incluyendo códigos viejos/no estándar), así
   que no hay forma de que choque con algo ya existente.
 
-## Lo que falta para que funcione de punta a punta
+## Qué falta para que funcione de punta a punta
 
-El campo "Short Code" nace vacío en todas las categorías de "el test" — hay que
-cargarlo. La forma más rápida es copiarlo directo de Odoo 16 (ya están cargados ahí
-para la mayoría de las categorías) en vez de tipearlo a mano de nuevo; eso se puede
-hacer con un script aparte, una sola vez, después de instalar este módulo.
+- Crear los registros de `product.brand` (nombre + Short Code) para las marcas que
+  Darakjian realmente usa — no existen todavía, el atributo "Brand" actual es solo un
+  valor de texto en los productos, no este modelo nuevo.
+- Vincular cada producto existente a su marca correspondiente (migración de datos
+  aparte, no la hace este módulo — este módulo solo genera SKU hacia adelante).
+- Decidir, marca por marca, si corresponde vincular el `partner_id` (cuando la marca
+  es también el consignador/proveedor real).
 
 ## Qué NO hace (a propósito)
 
+- Ya no usa Categoría de Producto para nada — el campo Short Code de categoría y su
+  vista fueron removidos de este módulo al pasar a marca (18/12/2026).
 - No reproduce el segmento de proveedor ni el de atributos del módulo viejo — hoy
   Darakjian no los usa (los tenía apagados), así que no hay necesidad de construirlos
   todavía.

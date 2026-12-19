@@ -1,16 +1,25 @@
 # -*- coding: utf-8 -*-
-from odoo import api, models
+from odoo import api, fields, models
 
 SEQUENCE_XMLID = "yaguven_darakjian_product_sku.seq_product_sku"
 
 
 class ProductTemplate(models.Model):
     """Assigns the Internal Reference right after creation, once the variant(s) exist
-    and the template's category is known — safer than guessing at it from the raw
-    `create()` vals, which may or may not carry `categ_id` depending on how the record
-    was created."""
+    and the template's brand is known — safer than guessing at it from the raw
+    `create()` vals, which may or may not carry `brand_id` depending on how the
+    record was created."""
 
     _inherit = "product.template"
+
+    brand_id = fields.Many2one(
+        "product.brand",
+        string="Brand",
+        help="Drives the auto-generated SKU (brand's Short Code + sequence). A "
+             "product with no brand set simply does not get an auto SKU, same as "
+             "a category with no Short Code used to behave before brand replaced "
+             "category as the primary driver.",
+    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -25,7 +34,7 @@ class ProductTemplate(models.Model):
         if not sequence:
             return
         for template in self:
-            short_code = template.categ_id.darakjian_short_code
+            short_code = template.brand_id.short_code
             if not short_code:
                 continue
             for variant in template.product_variant_ids:
