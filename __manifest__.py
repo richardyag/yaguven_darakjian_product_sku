@@ -49,7 +49,7 @@ build time, so it can never collide with an already-used code, migrated or not.
     "author": "Yagüven C.G.",
     "website": "https://github.com/Darakjian/yaguven_darakjian_product_sku",
     "category": "Inventory/Inventory",
-    "version": "19.0.3.1.0",
+    "version": "19.0.3.2.0",
     "license": "LGPL-3",
     "depends": ["product"],
     "data": [

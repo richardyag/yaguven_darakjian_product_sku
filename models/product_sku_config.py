@@ -89,3 +89,18 @@ class YaguvenProductSkuConfig(models.Model):
                 "company_id": company.id,
             })
         return config
+
+    @api.model
+    def action_open_settings(self):
+        """There is only ever one meaningful record per company (enforced by
+        `_check_single_active_per_company`), so the menu should land straight on it,
+        not on a list with a "New" button that would just trip that constraint."""
+        config = self._get_for_company(self.env.company)
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Auto SKU"),
+            "res_model": "yaguven.product.sku.config",
+            "view_mode": "form",
+            "res_id": config.id,
+            "target": "current",
+        }

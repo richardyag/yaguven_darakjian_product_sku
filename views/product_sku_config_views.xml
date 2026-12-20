@@ -43,10 +43,20 @@
         </field>
     </record>
 
-    <record id="action_product_sku_config" model="ir.actions.act_window">
+    <!-- List kept only for Settings > Technical access; the menu below goes straight
+         to the one record that matters via action_open_settings, never through this
+         list's "New" button, which would just trip the one-per-company constraint. -->
+    <record id="action_product_sku_config_list" model="ir.actions.act_window">
         <field name="name">Auto SKU</field>
         <field name="res_model">yaguven.product.sku.config</field>
         <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_product_sku_config" model="ir.actions.server">
+        <field name="name">Auto SKU</field>
+        <field name="model_id" ref="model_yaguven_product_sku_config"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_settings()</field>
     </record>
 
 </odoo>
