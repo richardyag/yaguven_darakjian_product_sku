@@ -35,45 +35,65 @@ todavía se ven en el catálogo (ej. `BE.WATC.0053094`) son de una época en que
 apagó en algún momento y los productos ya creados quedaron como estaban — no se
 regeneran solos.
 
-## Cambio de arquitectura (decisión de Armen/Gabriel, 18/12/2026): marca en vez de categoría
+## Cambio de arquitectura #1 (decisión de Armen/Gabriel, 18/12/2026): marca en vez de categoría
 
-Antes de instalar este módulo en ningún lado, el cliente pidió cambiar el driver del
-SKU de categoría a **marca**: la marca va a ser el dato que domine la organización del
-catálogo de acá en adelante, no la categoría. La fórmula pasa a ser:
+El cliente pidió cambiar el driver del SKU de categoría a **marca**: la marca va a ser
+el dato que domine la organización del catálogo de acá en adelante, no la categoría.
+La fórmula pasa a ser:
 
 ```
 {Short Code de la marca}.{siguiente número de la misma secuencia global de 8 dígitos}
 ```
 
-Ejemplo: marca "Shy Creation" con Short Code `SHY` → `SHY.00085941`.
-
-**Marca es un modelo propio (`product.brand`), no se reutiliza/renombra el proveedor**,
-porque las dos cosas no son siempre lo mismo: medido en vivo contra el catálogo real,
-53 de 85 valores del atributo "Brand" ya existente coinciden por nombre con un
-`res.partner`, pero el resto no (algunas marcas, como Casio o Hublot, no son un
-consignador directo de Darakjian, solo el nombre estampado en la pieza). Por eso
-`product.brand` tiene un campo `partner_id` **opcional** — se vincula al proveedor/
-consignador real cuando existe, sin forzarlo cuando no.
+Ejemplo: marca "Shy Creation" con Short Code `SHCR` → `SHCR.00085941`.
 
 **No hay fallback a categoría.** Un producto sin marca asignada simplemente no recibe
 SKU automático — decisión explícita del cliente, igual que antes una categoría sin
-Short Code quedaba sin generar nada. Hoy esto afecta a una fracción real del catálogo
-(la marca todavía no está cargada en gran parte de los productos existentes), pero
-aplica solo hacia adelante: no se tocan productos ya creados.
+Short Code quedaba sin generar nada.
+
+## Cambio de arquitectura #2 (decisión de Ricardo, 19-20/12/2026): marca = el atributo que ya existe, no un modelo nuevo
+
+La primera versión de este cambio creó un modelo propio `product.brand` y un campo
+nuevo `brand_id` en el producto. Se descartó al probarlo en test: **todos** los
+productos de Darakjian se cargan a través del wizard de carga guiada
+(`yag.product.wizard`, en `yaguven_darakjian_etiquetas`), y ese wizard arma el producto
+usando los **atributos configurados por categoría** (`attribute_line_ids`) — nunca iba
+a mandar un campo nuevo que no conoce. Resultado: la asignación automática no se
+disparaba nunca en el uso real, solo en pruebas directas por API.
+
+La solución real: **"Brand" ya es uno de esos atributos** (`product.attribute`, ya
+tiene ~82 valores reales — Shy Creation, Casio, etc. — y ya está configurado en 109 de
+las 161 categorías del wizard, igual que Material o Purity). Este módulo no agrega un
+campo nuevo al producto — agrega un **Short Code** (y un vínculo opcional a Contacto)
+directamente a cada **valor** de ese atributo. El SKU se arma leyendo, al crear el
+producto, qué valor de "Brand" quedó elegido en la línea de atributos que el wizard ya
+manda — sin tabla aparte, sin buscar por nombre.
+
+Por qué por ID y no por nombre: medido en vivo, de 85 valores de marca, 53 coinciden
+por nombre con un Contacto existente, pero el resto no (Casio, Hublot, etc. no son
+consignador directo). Si el Short Code viviera en una tabla aparte vinculada por
+nombre, cualquier variación de nombre lo rompe en silencio — exactamente el problema
+que acabábamos de encontrar y arreglar el 19/12 (dos valores "ALOR" distintos, dos
+"Rebecca" distintos, mismo nombre, registros separados). Poniendo el Short Code en el
+propio registro del valor, ese riesgo desaparece.
+
+**Orden en el wizard:** como la marca ahora decide el SKU, se movió su línea a la
+**primera posición** en las 109 categorías que ya la tenían configurada (antes
+aparecía al final, después de 20 atributos). Las 52 categorías que todavía no tienen
+"Brand" configurado quedan afuera de este cambio — agregarla ahí es una decisión de
+datos aparte, no de código.
 
 ## Qué construye este módulo
 
-- Modelo nuevo **Marca** (`product.brand`): nombre + **Short Code** (ej. "Shy
-  Creation" → `SHY`) + vínculo opcional a Contacto (proveedor/consignador), accesible
-  en Inventario > Configuración > Marcas.
-- Campo **Marca** en la ficha de producto, al lado de Categoría.
+- Campo **Short Code** (y **Vendor / Consignor**, opcional) en cada valor del atributo
+  "Brand" — visible en Inventario > Configuración > Atributos > Brand.
 - Un interruptor único por compañía (Inventario > Configuración > Auto SKU) para
   prender/apagar la generación automática.
 - Al crear un producto nuevo: si el interruptor está activo, el producto no tiene ya
-  una referencia cargada, y su marca tiene un Short Code asignado, se le asigna
-  automáticamente `{ShortCode}.{siguiente número}`. Si falta cualquiera de esas tres
-  condiciones (sin marca, marca sin Short Code, o ya tiene referencia), no hace nada —
-  se puede seguir cargando a mano sin problema.
+  una referencia cargada, y el valor de "Brand" elegido tiene un Short Code asignado,
+  se le asigna automáticamente `{ShortCode}.{siguiente número}`. Si falta cualquiera
+  de esas condiciones (sin marca elegida, marca sin Short Code, o ya tiene
+  referencia), no hace nada — se puede seguir cargando a mano sin problema.
 - **Nunca pisa** una referencia ya cargada a mano o por una importación.
 - La secuencia arranca en `11.000.000` — por encima del número más alto encontrado en
   TODO el catálogo migrado (10.042.892, incluyendo códigos viejos/no estándar), así
@@ -81,22 +101,19 @@ aplica solo hacia adelante: no se tocan productos ya creados.
 
 ## Qué falta para que funcione de punta a punta
 
-- Crear los registros de `product.brand` (nombre + Short Code) para las marcas que
-  Darakjian realmente usa — no existen todavía, el atributo "Brand" actual es solo un
-  valor de texto en los productos, no este modelo nuevo.
-- Vincular cada producto existente a su marca correspondiente (migración de datos
-  aparte, no la hace este módulo — este módulo solo genera SKU hacia adelante).
-- Decidir, marca por marca, si corresponde vincular el `partner_id` (cuando la marca
-  es también el consignador/proveedor real).
+- Cargar el Short Code en cada uno de los ~82 valores reales de "Brand" (Inventario >
+  Configuración > Atributos > Brand) — ya hay una lista de 83 marcas con su código de
+  4 letras (`Brand_Codigos_4_Letras_2026-12-19.xlsx`), lista para cargar.
+- Decidir, marca por marca, si corresponde vincular el `Vendor / Consignor`.
+- Decidir si las 52 categorías que no tienen "Brand" configurado en el wizard deberían
+  tenerlo también.
 
 ## Qué NO hace (a propósito)
 
-- Ya no usa Categoría de Producto para nada — el campo Short Code de categoría y su
-  vista fueron removidos de este módulo al pasar a marca (18/12/2026).
 - No reproduce el segmento de proveedor ni el de atributos del módulo viejo — hoy
   Darakjian no los usa (los tenía apagados), así que no hay necesidad de construirlos
   todavía.
 - No toca ningún producto ya existente ni le asigna una referencia retroactivamente —
   solo actúa en productos NUEVOS, de acá en adelante.
-- No se instaló en ningún lado todavía. Este README y el código están listos para
-  mostrarle a Gabriel antes de instalar nada, como se acordó.
+- No corre en producción todavía — instalado y probado solo en test
+  (`darakjian-testing-44154510`), como se acordó.

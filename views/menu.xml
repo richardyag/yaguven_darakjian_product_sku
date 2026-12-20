@@ -8,11 +8,4 @@
               sequence="60"
               groups="stock.group_stock_manager"/>
 
-    <menuitem id="menu_product_brand"
-              name="Brands"
-              parent="stock.menu_stock_config_settings"
-              action="action_product_brand"
-              sequence="10"
-              groups="stock.group_stock_manager"/>
-
 </odoo>

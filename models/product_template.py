@@ -1,25 +1,25 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
+from odoo import api, models
 
 SEQUENCE_XMLID = "yaguven_darakjian_product_sku.seq_product_sku"
+BRAND_ATTRIBUTE_NAME = "Brand"
 
 
 class ProductTemplate(models.Model):
     """Assigns the Internal Reference right after creation, once the variant(s) exist
-    and the template's brand is known — safer than guessing at it from the raw
-    `create()` vals, which may or may not carry `brand_id` depending on how the
-    record was created."""
+    and the template's Brand attribute value is known.
+
+    Brand is not a field of its own - it is the existing "Brand" product.attribute,
+    the same one the guided creation wizard (yaguven_darakjian_etiquetas) already asks
+    for on most categories, right alongside Material, Purity, etc. Reusing it means
+    the wizard needed no changes to feed this: whatever the person picks in that
+    dropdown IS what drives the SKU, via the Short Code added onto the attribute value
+    itself (see product_attribute_value.py), not a name lookup against a separate
+    table - which would reopen the exact kind of duplicate-by-name mess (ALOR,
+    Rebecca) found and merged on 2026-12-19.
+    """
 
     _inherit = "product.template"
-
-    brand_id = fields.Many2one(
-        "product.brand",
-        string="Brand",
-        help="Drives the auto-generated SKU (brand's Short Code + sequence). A "
-             "product with no brand set simply does not get an auto SKU, same as "
-             "a category with no Short Code used to behave before brand replaced "
-             "category as the primary driver.",
-    )
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -33,8 +33,17 @@ class ProductTemplate(models.Model):
         sequence = self.env.ref(SEQUENCE_XMLID, raise_if_not_found=False)
         if not sequence:
             return
+        brand_attribute = self.env["product.attribute"].search(
+            [("name", "=", BRAND_ATTRIBUTE_NAME)], limit=1
+        )
+        if not brand_attribute:
+            return
         for template in self:
-            short_code = template.brand_id.short_code
+            brand_line = template.attribute_line_ids.filtered(
+                lambda l: l.attribute_id == brand_attribute
+            )
+            brand_value = brand_line.value_ids[:1]
+            short_code = brand_value.short_code
             if not short_code:
                 continue
             for variant in template.product_variant_ids:

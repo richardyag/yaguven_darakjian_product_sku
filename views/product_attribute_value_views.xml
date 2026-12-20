@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_product_attribute_form_darakjian_sku" model="ir.ui.view">
+        <field name="name">product.attribute.form.darakjian.sku</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='value_ids']//field[@name='name']" position="after">
+                <field name="short_code" optional="show"/>
+                <field name="partner_id" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
