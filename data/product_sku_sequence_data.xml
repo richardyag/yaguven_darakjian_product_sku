@@ -5,12 +5,24 @@
          recalibration (e.g. to continue the pre-existing catalog numbering). -->
     <!-- One global counter, never reset per category — matches the original app's
          "Product Sequence" (ir.sequence, 8-digit padding). Initial seed value only;
-         see the note above for why it must not be re-applied after install. -->
+         see the note above for why it must not be re-applied after install.
+
+         10042893 = one above the highest number found live in V16 on 2026-12-20,
+         scanning every default_code in the real catalog (26,258 products) rather than
+         trusting V16's own "Product Sequence" counter — that counter reads 87047,
+         wildly behind reality, because most historical codes were written straight
+         onto default_code by data imports and never actually called next_by_id().
+         The real highest was CA.WATC.10042892.
+
+         RECALCULATE THIS LIVE, do not reuse 10042893, the next time this module is
+         installed somewhere it wasn't before (e.g. production): V16's real catalog
+         keeps growing, so whatever the true max is on THAT day is what matters, not
+         this file's value. -->
     <record id="seq_product_sku" model="ir.sequence">
         <field name="name">Darakjian — Auto SKU</field>
         <field name="code">yaguven.product.sku</field>
         <field name="padding">8</field>
-        <field name="number_next">11000000</field>
+        <field name="number_next">10042893</field>
         <field name="number_increment">1</field>
         <field name="company_id" eval="False"/>
     </record>

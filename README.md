@@ -95,9 +95,14 @@ datos aparte, no de código.
   de esas condiciones (sin marca elegida, marca sin Short Code, o ya tiene
   referencia), no hace nada — se puede seguir cargando a mano sin problema.
 - **Nunca pisa** una referencia ya cargada a mano o por una importación.
-- La secuencia arranca en `11.000.000` — por encima del número más alto encontrado en
-  TODO el catálogo migrado (10.042.892, incluyendo códigos viejos/no estándar), así
-  que no hay forma de que choque con algo ya existente.
+- La secuencia continúa el conteo real de V16, no arranca en un número redondo
+  separado: a pedido de Ricardo (20/12/2026), arranca en `10.042.893` — uno más que el
+  número más alto encontrado escaneando en vivo TODO el catálogo real de V16
+  (`CA.WATC.10042892`, de 26.258 códigos), no según el contador interno de la vieja
+  secuencia "Product Sequence" (que está desactualizado, en 87.047 — la mayoría de los
+  códigos históricos se cargaron por importación directa, sin pasar por la secuencia).
+  **Este número hay que recalcularlo de nuevo, en vivo, el día que se instale en
+  producción** — el catálogo de V16 sigue creciendo.
 
 ## Qué falta para que funcione de punta a punta
 

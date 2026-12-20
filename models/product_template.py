@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 from odoo import api, models
 
-SEQUENCE_XMLID = "yaguven_darakjian_product_sku.seq_product_sku"
+from .product_sku_config import SEQUENCE_XMLID
+
 BRAND_ATTRIBUTE_NAME = "Brand"
 
 

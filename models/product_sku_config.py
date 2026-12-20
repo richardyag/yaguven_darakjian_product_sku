@@ -2,6 +2,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
+SEQUENCE_XMLID = "yaguven_darakjian_product_sku.seq_product_sku"
+
 
 class YaguvenProductSkuConfig(models.Model):
     """One on/off switch per company for automatic SKU generation.
@@ -32,6 +34,31 @@ class YaguvenProductSkuConfig(models.Model):
              "automatically, as long as its brand has a Short Code set. Never "
              "overwrites a reference entered by hand or by an import.",
     )
+    next_sku_number = fields.Integer(
+        string="Next SKU Number",
+        compute="_compute_next_sku_number",
+        inverse="_inverse_next_sku_number",
+        help="The next number the Auto SKU sequence will use, regardless of brand — "
+             "there is only one counter, shared by every Short Code. Recalibrate it "
+             "here if it ever needs to change (e.g. the real highest number used in "
+             "V16 moves before this goes live somewhere new); no need to go through "
+             "Settings > Technical > Sequences for this one.",
+    )
+
+    def _get_sku_sequence(self):
+        return self.env.ref(SEQUENCE_XMLID, raise_if_not_found=False)
+
+    def _compute_next_sku_number(self):
+        sequence = self._get_sku_sequence()
+        for rec in self:
+            rec.next_sku_number = sequence.number_next_actual if sequence else 0
+
+    def _inverse_next_sku_number(self):
+        sequence = self._get_sku_sequence()
+        if not sequence:
+            return
+        for rec in self:
+            sequence.write({"number_next": rec.next_sku_number})
 
     @api.constrains("company_id", "active")
     def _check_single_active_per_company(self):

@@ -40,6 +40,8 @@ already turned off before this was built; easy to add later if ever needed):
   overwrites a manually entered or imported Internal Reference.
 * A product with no Brand value chosen, or whose Brand value has no Short Code yet,
   is simply skipped, no error.
+* The sequence's "Next SKU Number" is editable right on the Auto SKU settings screen —
+  no need to go through Settings > Technical > Sequences to recalibrate it.
 
 The sequence starts above the highest number found anywhere in the existing catalog at
 build time, so it can never collide with an already-used code, migrated or not.
@@ -47,7 +49,7 @@ build time, so it can never collide with an already-used code, migrated or not.
     "author": "Yagüven C.G.",
     "website": "https://github.com/Darakjian/yaguven_darakjian_product_sku",
     "category": "Inventory/Inventory",
-    "version": "19.0.3.0.0",
+    "version": "19.0.3.1.0",
     "license": "LGPL-3",
     "depends": ["product"],
     "data": [
