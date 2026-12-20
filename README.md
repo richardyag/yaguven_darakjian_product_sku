@@ -83,17 +83,35 @@ aparecía al final, después de 20 atributos). Las 52 categorías que todavía n
 "Brand" configurado quedan afuera de este cambio — agregarla ahí es una decisión de
 datos aparte, no de código.
 
+## Cambio de arquitectura #3 (hallazgos de Gabriel, 20/12/2026)
+
+Probando en test, Gabriel encontró dos problemas reales:
+
+1. **Las variantes nuevas se quedaban sin SKU.** El gancho vivía en
+   `product.template.create()`, así que solo corría al crear el producto por primera
+   vez. Si después alguien abría un producto YA creado y le agregaba una dimensión
+   nueva (ej. Ring Size con dos talles), Odoo explota la variante única en varias —
+   la original (que sí tenía SKU) se borra, y las nuevas nacían sin nada. Se movió el
+   gancho a `product.product.create()` (la variante), que es el punto real donde
+   nace cada SKU, sea al crear el producto por primera vez o al agregarle una
+   dimensión después.
+2. **Sin marca, no pasaba nada (ni error ni aviso).** Ricardo confirmó que esto ya no
+   es lo que se quiere: reemplaza la decisión de "no hay fallback" de más arriba. Un
+   producto sin marca, o con una marca sin Short Code, ahora usa **`DRKJ`** como
+   prefijo por defecto, con el mismo correlativo global — todo producto nuevo recibe
+   SKU, sin excepción.
+
 ## Qué construye este módulo
 
 - Campo **Short Code** (y **Vendor / Consignor**, opcional) en cada valor del atributo
   "Brand" — visible en Inventario > Configuración > Atributos > Brand.
 - Un interruptor único por compañía (Inventario > Configuración > Auto SKU) para
   prender/apagar la generación automática.
-- Al crear un producto nuevo: si el interruptor está activo, el producto no tiene ya
-  una referencia cargada, y el valor de "Brand" elegido tiene un Short Code asignado,
-  se le asigna automáticamente `{ShortCode}.{siguiente número}`. Si falta cualquiera
-  de esas condiciones (sin marca elegida, marca sin Short Code, o ya tiene
-  referencia), no hace nada — se puede seguir cargando a mano sin problema.
+- Al crear cada **variante** (al crear el producto, o al agregarle una dimensión
+  nueva después): si el interruptor está activo y la variante no tiene ya una
+  referencia cargada, se le asigna automáticamente `{ShortCode}.{siguiente número}` —
+  el código de la marca elegida si tiene Short Code cargado, o `DRKJ` si no eligió
+  marca o la marca no tiene Short Code todavía.
 - **Nunca pisa** una referencia ya cargada a mano o por una importación.
 - La secuencia continúa el conteo real de V16, no arranca en un número redondo
   separado: a pedido de Ricardo (20/12/2026), arranca en `10.042.893` — uno más que el

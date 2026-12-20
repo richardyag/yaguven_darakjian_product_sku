@@ -36,10 +36,14 @@ already turned off before this was built; easy to add later if ever needed):
 * A "Short Code" (and optional "Vendor / Consignor") field added to attribute values,
   visible in Inventory > Configuration > Attributes > Brand.
 * One company-wide on/off switch (Inventory > Configuration > Auto SKU).
-* A new product only gets an auto SKU if it does not already have one — never
+* A new product/variant only gets an auto SKU if it does not already have one — never
   overwrites a manually entered or imported Internal Reference.
 * A product with no Brand value chosen, or whose Brand value has no Short Code yet,
-  is simply skipped, no error.
+  gets "DRKJ" instead — every new piece gets a code, no silent gaps (decided
+  2026-12-20, replacing this module's earlier "skip it" behavior).
+* Assigned at the VARIANT, not the template: adding an attribute dimension later
+  (e.g. Ring Size) to an existing single-variant product still gets each new variant
+  its own code, instead of leaving them blank (found and fixed 2026-12-20).
 * The sequence's "Next SKU Number" is editable right on the Auto SKU settings screen —
   no need to go through Settings > Technical > Sequences to recalibrate it.
 
@@ -49,7 +53,7 @@ build time, so it can never collide with an already-used code, migrated or not.
     "author": "Yagüven C.G.",
     "website": "https://github.com/Darakjian/yaguven_darakjian_product_sku",
     "category": "Inventory/Inventory",
-    "version": "19.0.3.2.0",
+    "version": "19.0.4.0.0",
     "license": "LGPL-3",
     "depends": ["product"],
     "data": [

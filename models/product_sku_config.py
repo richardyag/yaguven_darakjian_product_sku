@@ -30,9 +30,10 @@ class YaguvenProductSkuConfig(models.Model):
     active = fields.Boolean(default=True)
     enabled = fields.Boolean(
         default=True,
-        help="When on, a new product without an Internal Reference gets one assigned "
-             "automatically, as long as its brand has a Short Code set. Never "
-             "overwrites a reference entered by hand or by an import.",
+        help="When on, every new product/variant without an Internal Reference gets "
+             "one assigned automatically: its Brand's Short Code if it has one, or "
+             "DRKJ otherwise. Never overwrites a reference entered by hand or by an "
+             "import.",
     )
     next_sku_number = fields.Integer(
         string="Next SKU Number",
